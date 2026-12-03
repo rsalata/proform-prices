@@ -13,7 +13,7 @@
     product,
     number: normalized(product.partNo),
     compactNumber: normalized(product.partNo).replace(/[^a-z0-9]/g, ''),
-    words: normalized([product.name, product.description, product.terms, product.jegsName].join(' ')),
+    words: normalized([product.name, product.description, product.terms, product.retailerName].join(' ')),
   }));
   const currency = new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'});
 
@@ -61,18 +61,11 @@
       effective.className = 'effective';
       effective.textContent = 'Effective February 1, 2027';
       foot.append(effective);
-    } else if (product.retailPriceSource === 'JEGS 2026 archive') {
+    } else if (product.retailPriceSource === 'Retail 2026 archive') {
       const historical = document.createElement('span');
       historical.className = 'effective';
-      historical.textContent = 'Older 2026 JEGS price';
+      historical.textContent = 'Older 2026 retail price';
       foot.append(historical);
-    } else if (product.jegsUrl && /^https:\/\/www\.jegs\.com\//i.test(product.jegsUrl)) {
-      const link = document.createElement('a');
-      link.href = product.jegsUrl;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = 'View at JEGS';
-      foot.append(link);
     }
     article.append(foot);
     return article;
