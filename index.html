@@ -59,10 +59,20 @@
     <div><h1>PROFORM® Parts Price Lookup</h1><p class="intro">Search by part number, product name, or any words in the description.</p></div>
   </header>
   <main>
+    <section aria-labelledby="searchTitle">
+      <h2 class="section-title" id="searchTitle">Search products</h2>
+      <div class="controls">
+        <label for="search">Part number, name, or description</label>
+        <input id="search" type="search" autocomplete="off" placeholder="Try 66675, radiator, black crinkle…" autofocus>
+      </div>
+      <div id="count" role="status" aria-live="polite"></div>
+      <div id="results"></div>
+      <button id="more" type="button" hidden>Show more</button>
+    </section>
     <section aria-labelledby="compareTitle">
       <h2 class="section-title" id="compareTitle">Look up five parts</h2>
       <div class="compare-list" id="compareList">
-        <div class="compare-row"><div><label for="partNo1">Part 1</label><input id="partNo1" class="compare-input" autocomplete="off" placeholder="Part number" autofocus></div><div class="compare-result" id="partResult1" aria-live="polite"></div></div>
+        <div class="compare-row"><div><label for="partNo1">Part 1</label><input id="partNo1" class="compare-input" autocomplete="off" placeholder="Part number"></div><div class="compare-result" id="partResult1" aria-live="polite"></div></div>
         <div class="compare-row"><div><label for="partNo2">Part 2</label><input id="partNo2" class="compare-input" autocomplete="off" placeholder="Part number"></div><div class="compare-result" id="partResult2" aria-live="polite"></div></div>
         <div class="compare-row"><div><label for="partNo3">Part 3</label><input id="partNo3" class="compare-input" autocomplete="off" placeholder="Part number"></div><div class="compare-result" id="partResult3" aria-live="polite"></div></div>
         <div class="compare-row"><div><label for="partNo4">Part 4</label><input id="partNo4" class="compare-input" autocomplete="off" placeholder="Part number"></div><div class="compare-result" id="partResult4" aria-live="polite"></div></div>
@@ -70,16 +80,7 @@
       </div>
       <p id="compareMessage" role="status" aria-live="polite" class="source-note"></p>
     </section>
-    <section aria-labelledby="searchTitle">
-    <h2 class="section-title" id="searchTitle">Search products</h2>
-    <div class="controls">
-      <div><label for="search">Find a product</label><input id="search" type="search" autocomplete="off" placeholder="Try 66675, radiator, black crinkle…"></div>
-    </div>
     <p class="source-note">2027 UPP retail prices take effect February 1, 2027. Without UPP, prices use the November 2026 retail export, then the older 2026 retail list.</p>
-    <div id="count" role="status" aria-live="polite"></div>
-    <div id="results"></div>
-    <button id="more" type="button" hidden>Show more</button>
-    </section>
   </main>
   <script src="products.js"></script>
   <script src="app.js"></script>

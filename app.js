@@ -8,6 +8,7 @@
   const compareInputs = Array.from({length: 5}, (_, i) => document.getElementById(`partNo${i + 1}`));
   const compareResults = Array.from({length: 5}, (_, i) => document.getElementById(`partResult${i + 1}`));
   const compareMessage = document.getElementById('compareMessage');
+  const compareList = document.getElementById('compareList');
   const pageSize = 40;
   let visible = pageSize;
 
@@ -66,6 +67,7 @@
     compareInputs[slot].value = part.partNo;
     renderCompare(slot);
     compareMessage.textContent = `${part.partNo} added to Part ${slot + 1}.`;
+    if (typeof compareList.scrollIntoView === 'function') compareList.scrollIntoView({behavior: 'smooth', block: 'start'});
   }
 
   function matches(query) {
