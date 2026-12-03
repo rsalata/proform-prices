@@ -61,6 +61,11 @@
       effective.className = 'effective';
       effective.textContent = 'Effective February 1, 2027';
       foot.append(effective);
+    } else if (product.retailPriceSource === 'JEGS 2026 archive') {
+      const historical = document.createElement('span');
+      historical.className = 'effective';
+      historical.textContent = 'Older 2026 JEGS price';
+      foot.append(historical);
     } else if (product.jegsUrl && /^https:\/\/www\.jegs\.com\//i.test(product.jegsUrl)) {
       const link = document.createElement('a');
       link.href = product.jegsUrl;

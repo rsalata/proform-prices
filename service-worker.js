@@ -1,4 +1,4 @@
-const CACHE_NAME = 'proform-price-lookup-2026-12-03-v3';
+const CACHE_NAME = 'proform-price-lookup-2026-12-03-v4';
 const ASSETS = ['./', './index.html', './app.js', './products.js', './manifest.json', './icon.png', './logo.png'];
 
 self.addEventListener('install', event => {
