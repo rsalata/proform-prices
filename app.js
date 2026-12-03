@@ -5,6 +5,9 @@
   const results = document.getElementById('results');
   const count = document.getElementById('count');
   const more = document.getElementById('more');
+  const compareInputs = Array.from({length: 5}, (_, i) => document.getElementById(`partNo${i + 1}`));
+  const compareResults = Array.from({length: 5}, (_, i) => document.getElementById(`partResult${i + 1}`));
+  const compareMessage = document.getElementById('compareMessage');
   const pageSize = 40;
   let visible = pageSize;
 
@@ -16,6 +19,54 @@
     words: normalized([product.name, product.description, product.terms, product.retailerName].join(' ')),
   }));
   const currency = new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'});
+  const exactParts = new Map(index.map(item => [item.number, item.product]));
+  const compactParts = new Map();
+  index.forEach(item => {
+    if (compactParts.has(item.compactNumber) && compactParts.get(item.compactNumber) !== item.product) {
+      compactParts.set(item.compactNumber, null);
+    } else if (!compactParts.has(item.compactNumber)) {
+      compactParts.set(item.compactNumber, item.product);
+    }
+  });
+
+  function renderCompare(slot) {
+    const target = compareResults[slot];
+    const query = normalized(compareInputs[slot].value).trim();
+    target.replaceChildren();
+    if (!query) return;
+    const part = exactParts.get(query) || compactParts.get(query.replace(/[^a-z0-9]/g, ''));
+    if (!part) {
+      const message = document.createElement('span');
+      message.className = 'compare-empty';
+      message.textContent = matches(query).length ? 'Enter the full part number.' : 'Part not found.';
+      target.append(message);
+      return;
+    }
+    const title = document.createElement('span');
+    title.textContent = part.name || part.description || part.partNo;
+    target.append(title);
+    const price = document.createElement('span');
+    price.className = part.retailPrice == null ? 'price unavailable' : 'price';
+    price.textContent = part.retailPrice == null ? 'Retail price unavailable' : currency.format(part.retailPrice);
+    target.append(price);
+    if (part.retailPriceSource === 'UPP 2027' || part.retailPriceSource === 'Retail 2026 archive') {
+      const note = document.createElement('span');
+      note.className = 'effective';
+      note.textContent = part.retailPriceSource === 'UPP 2027' ? 'Effective February 1, 2027' : 'Older 2026 retail price';
+      target.append(note);
+    }
+  }
+
+  function addToLookup(part) {
+    const slot = compareInputs.findIndex(input => !input.value.trim());
+    if (slot === -1) {
+      compareMessage.textContent = 'All five slots are filled. Clear a slot to add another part.';
+      return;
+    }
+    compareInputs[slot].value = part.partNo;
+    renderCompare(slot);
+    compareMessage.textContent = `${part.partNo} added to Part ${slot + 1}.`;
+  }
 
   function matches(query) {
     const cleanQuery = normalized(query).trim();
@@ -68,6 +119,11 @@
       foot.append(historical);
     }
     article.append(foot);
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.textContent = 'Add to five-part lookup';
+    add.addEventListener('click', () => addToLookup(product));
+    article.append(add);
     return article;
   }
 
@@ -94,6 +150,10 @@
   }
 
   search.addEventListener('input', () => { visible = pageSize; render(); });
+  compareInputs.forEach((input, slot) => input.addEventListener('input', () => {
+    compareMessage.textContent = '';
+    renderCompare(slot);
+  }));
   more.addEventListener('click', () => { visible += pageSize; render(); });
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('service-worker.js'));
 })();
