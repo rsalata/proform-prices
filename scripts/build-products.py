@@ -1,7 +1,8 @@
-"""Build offline lookup data from the existing catalog, PIM, and JEGS export.
+"""Build offline lookup data from the existing catalog and retail price sources.
 
 Usage: python3 scripts/build-products.py --products products.csv \
-    --jegs reconciled.xlsx --disco discontinued.xlsx --baseline catalog-parts.json
+    --jegs reconciled.xlsx --wd 2027.xlsx --disco discontinued.xlsx \
+    --baseline catalog-parts.json
 """
 import argparse
 import json
@@ -32,13 +33,14 @@ def first(*choices):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for flag in ("products", "jegs", "disco", "baseline"):
+    for flag in ("products", "jegs", "wd", "disco", "baseline"):
         parser.add_argument(f"--{flag}", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=Path("products.js"))
     args = parser.parse_args()
 
     pim = pd.read_csv(args.products, dtype=str, keep_default_na=False, encoding="utf-8-sig")
     jegs = pd.read_excel(args.jegs, sheet_name="2027 matched", dtype=str).fillna("")
+    wd = pd.read_excel(args.wd, skiprows=2, dtype=str).fillna("")
     disco_sheets = pd.read_excel(args.disco, sheet_name=None, dtype=str)
     discontinued = set()
     for sheet_name in ("Disco'd-numbers", "Page", "Ford"):
@@ -61,6 +63,16 @@ def main():
             raise ValueError(f"Conflicting JEGS prices for {part}")
         jegs_by_part[part] = row
 
+    upp_by_part = {}
+    for _, row in wd.iterrows():
+        part = key(row["Part #"])
+        amount = money(value(row, "2027 UPP/MRP"))
+        if not part or amount is None:
+            continue
+        if part in upp_by_part and upp_by_part[part] != amount:
+            raise ValueError(f"Conflicting UPP retail prices for {part}")
+        upp_by_part[part] = amount
+
     results = []
     for part in sorted((baseline | set(jegs_by_part)) - discontinued):
         p = pim_by_part.get(part, (None, {}))[1]
@@ -70,18 +82,21 @@ def main():
         # The SEO field is usually a short sentence; avoid sending a long paragraph to the result card.
         if len(description) > 240:
             description = first(value(p, "DES"), value(p, "SHO"), value(j, "name"))
+        upp_price = upp_by_part.get(part)
+        jegs_price = money(value(j, "Price"))
         results.append({
             "partNo": part,
             "name": name,
             "description": description,
             "terms": first(value(p, "Part Terminology Name"), value(p, "Part Type")),
             "jegsName": value(j, "name"),
-            "retailPrice": money(value(j, "Price")),
+            "retailPrice": upp_price if upp_price is not None else jegs_price,
+            "retailPriceSource": "UPP 2027" if upp_price is not None else "JEGS 2026" if jegs_price is not None else "",
             "jegsUrl": value(j, "link1"),
         })
 
     args.output.write_text("window.PROFORM_PRODUCTS = " + json.dumps(results, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
-    print(f"{len(results)} products; {sum(p['retailPrice'] is not None for p in results)} with retail prices; {len(discontinued)} discontinued keys excluded")
+    print(f"{len(results)} products; {sum(p['retailPriceSource'] == 'UPP 2027' for p in results)} with UPP retail, {sum(p['retailPriceSource'] == 'JEGS 2026' for p in results)} with JEGS retail, {sum(p['retailPrice'] is None for p in results)} without retail")
 
 
 if __name__ == "__main__":

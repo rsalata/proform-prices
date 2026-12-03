@@ -29,6 +29,7 @@
     .description { color: #4b5b69; margin: 7px 0; }
     .price { font-size: 1.2rem; font-weight: 700; color: #175438; white-space: nowrap; }
     .price.unavailable { color: #65717d; font-size: 1rem; font-weight: 400; }
+    .effective { color: #536272; font-size: .88rem; }
     .card-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 9px; }
     a { color: #164c7b; }
     button { border: 0; border-radius: 7px; background: #173b5e; color: white; font: inherit; padding: 11px 16px; cursor: pointer; }
@@ -37,6 +38,7 @@
     @media (max-width: 650px) {
       header { align-items: flex-start; flex-direction: column; gap: 10px; }
       .card-head { flex-direction: column; gap: 4px; }
+      .card-foot { align-items: flex-start; flex-direction: column; }
     }
   </style>
 </head>
@@ -49,7 +51,7 @@
     <div class="controls">
       <div><label for="search">Find a product</label><input id="search" type="search" autocomplete="off" placeholder="Try 66675, radiator, black crinkle…" autofocus></div>
     </div>
-    <p class="source-note">Retail prices captured November 19, 2026. Check the retailer for current pricing.</p>
+    <p class="source-note">2027 UPP retail prices take effect February 1, 2027. Where no UPP is supplied, retail prices come from the November 19, 2026 JEGS export.</p>
     <div id="count" role="status" aria-live="polite"></div>
     <div id="results"></div>
     <button id="more" type="button" hidden>Show more</button>

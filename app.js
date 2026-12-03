@@ -56,7 +56,12 @@
     price.className = amount == null ? 'price unavailable' : 'price';
     price.textContent = amount == null ? 'Retail price unavailable' : `Retail price: ${currency.format(amount)}`;
     foot.append(price);
-    if (product.jegsUrl && /^https:\/\/www\.jegs\.com\//i.test(product.jegsUrl)) {
+    if (product.retailPriceSource === 'UPP 2027') {
+      const effective = document.createElement('span');
+      effective.className = 'effective';
+      effective.textContent = 'Effective February 1, 2027';
+      foot.append(effective);
+    } else if (product.jegsUrl && /^https:\/\/www\.jegs\.com\//i.test(product.jegsUrl)) {
       const link = document.createElement('a');
       link.href = product.jegsUrl;
       link.target = '_blank';
