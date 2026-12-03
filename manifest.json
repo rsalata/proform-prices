@@ -1,6 +1,6 @@
 {
-    "name": "Part Price Lookup",
-    "short_name": "PartLookup",
+    "name": "PROFORM Parts Price Lookup",
+    "short_name": "PROFORM Prices",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#ffffff",

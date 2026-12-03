@@ -1,0 +1,88 @@
+"""Build offline lookup data from the existing catalog, PIM, and JEGS export.
+
+Usage: python3 scripts/build-products.py --products products.csv \
+    --jegs reconciled.xlsx --disco discontinued.xlsx --baseline catalog-parts.json
+"""
+import argparse
+import json
+import re
+from pathlib import Path
+
+import pandas as pd
+
+
+def key(value):
+    return re.sub(r"\s+", "", str(value or "").upper())
+
+
+def value(row, column):
+    return str(row.get(column, "") or "").strip()
+
+
+def money(raw):
+    try:
+        return round(float(str(raw).replace("$", "").replace(",", "")), 2)
+    except (ValueError, TypeError):
+        return None
+
+
+def first(*choices):
+    return next((item.strip() for item in choices if isinstance(item, str) and item.strip()), "")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for flag in ("products", "jegs", "disco", "baseline"):
+        parser.add_argument(f"--{flag}", type=Path, required=True)
+    parser.add_argument("--output", type=Path, default=Path("products.js"))
+    args = parser.parse_args()
+
+    pim = pd.read_csv(args.products, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+    jegs = pd.read_excel(args.jegs, sheet_name="2027 matched", dtype=str).fillna("")
+    disco_sheets = pd.read_excel(args.disco, sheet_name=None, dtype=str)
+    discontinued = set()
+    for sheet_name in ("Disco'd-numbers", "Page", "Ford"):
+        discontinued.update(disco_sheets[sheet_name].iloc[:, 0].dropna().map(key))
+
+    pim_by_part = {}
+    for _, row in pim.iterrows():
+        part = key(row["Part Number"])
+        score = sum(bool(value(row, col)) for col in ("DES", "PartNumberSEODescription", "Web Part Number Title 1", "Product Tile Des 1"))
+        if part and (part not in pim_by_part or score > pim_by_part[part][0]):
+            pim_by_part[part] = (score, row)
+
+    baseline = set(json.loads(args.baseline.read_text(encoding="utf-8")))
+    jegs_by_part = {}
+    for _, row in jegs.iterrows():
+        part = key(row["Part Number"])
+        if not part:
+            continue
+        if part in jegs_by_part and money(jegs_by_part[part]["Price"]) != money(row["Price"]):
+            raise ValueError(f"Conflicting JEGS prices for {part}")
+        jegs_by_part[part] = row
+
+    results = []
+    for part in sorted((baseline | set(jegs_by_part)) - discontinued):
+        p = pim_by_part.get(part, (None, {}))[1]
+        j = jegs_by_part.get(part, {})
+        name = first(value(p, "Web Part Number Title 1"), value(p, "Product Tile Des 1"), value(j, "name"), value(p, "SHO"), value(p, "DES"))
+        description = first(value(p, "PartNumberSEODescription"), value(p, "DES"), value(p, "SHO"), value(j, "name"))
+        # The SEO field is usually a short sentence; avoid sending a long paragraph to the result card.
+        if len(description) > 240:
+            description = first(value(p, "DES"), value(p, "SHO"), value(j, "name"))
+        results.append({
+            "partNo": part,
+            "name": name,
+            "description": description,
+            "terms": first(value(p, "Part Terminology Name"), value(p, "Part Type")),
+            "jegsName": value(j, "name"),
+            "retailPrice": money(value(j, "Price")),
+            "jegsUrl": value(j, "link1"),
+        })
+
+    args.output.write_text("window.PROFORM_PRODUCTS = " + json.dumps(results, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
+    print(f"{len(results)} products; {sum(p['retailPrice'] is not None for p in results)} with retail prices; {len(discontinued)} discontinued keys excluded")
+
+
+if __name__ == "__main__":
+    main()
