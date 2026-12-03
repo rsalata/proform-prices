@@ -1,8 +1,10 @@
-const CACHE_NAME = 'proform-price-lookup-2026-12-03-v7';
-const ASSETS = ['./', './index.html', './app.js', './products.js', './manifest.json', './icon.png', './logo.png'];
+const CACHE_NAME = 'proform-price-lookup-2026-12-03-v8';
+const ASSETS = ['./index.html', './app.js', './products.js', './manifest.json', './icon.png', './logo.png'];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE_NAME)
+    .then(cache => cache.addAll(ASSETS.map(path => new Request(path, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
@@ -15,5 +17,17 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
+  if (event.request.mode === 'navigate') {
+    event.respondWith(fetch(event.request)
+      .then(response => {
+        if (response.ok) {
+          const copy = response.clone();
+          event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy)));
+        }
+        return response;
+      })
+      .catch(() => caches.match('./index.html')));
+    return;
+  }
   event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request)));
 });
