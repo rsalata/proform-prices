@@ -126,6 +126,19 @@
     add.textContent = 'Add to five-part lookup';
     add.addEventListener('click', () => addToLookup(product));
     article.append(add);
+    const section = (window.PROFORM_FEATURED || {})[product.partNo];
+    if (section) {
+      const detail = document.createElement('a');
+      detail.href = 'guide.html#' + section;
+      detail.textContent = 'View detailed guide';
+      detail.style.cssText = 'display:inline-block;margin:12px;';
+      detail.addEventListener('click', event => {
+        if (window.parent !== window && typeof window.parent.openGuide === 'function') {
+          event.preventDefault(); window.parent.openGuide(section);
+        }
+      });
+      article.append(detail);
+    }
     return article;
   }
 
@@ -157,5 +170,4 @@
     renderCompare(slot);
   }));
   more.addEventListener('click', () => { visible += pageSize; render(); });
-  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('service-worker.js'));
 })();
