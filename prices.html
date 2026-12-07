@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121b27">
+  <title>PROFORM Parts Price Lookup</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.png">
+  <style>
+    :root { font: 16px/1.45 Arial, sans-serif; color: #14212f; background: #f3f5f7; }
+    * { box-sizing: border-box; }
+    body { max-width: 980px; margin: 0 auto; padding: 24px 18px 60px; }
+    header { display: flex; align-items: center; gap: 22px; margin-bottom: 24px; }
+    .logo { width: min(190px, 38vw); height: auto; }
+    h1 { font-size: clamp(1.3rem, 4vw, 2rem); line-height: 1.15; margin: 0; }
+    .intro, .source-note { color: #536272; margin: 5px 0 0; }
+    .controls { margin-bottom: 10px; }
+    label { font-size: .9rem; font-weight: 700; display: block; margin-bottom: 6px; }
+    input { width: 100%; min-height: 48px; border: 1px solid #aab7c3; border-radius: 8px; background: white; padding: 10px 12px; color: inherit; font: inherit; }
+    input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid #e5b628; outline-offset: 2px; }
+    .source-note { font-size: .88rem; margin: 8px 0 18px; }
+    h2.section-title { margin: 22px 0 10px; font-size: 1.15rem; }
+    .compare-list { display: grid; gap: 8px; }
+    .compare-row { display: grid; grid-template-columns: 170px minmax(0, 1fr); align-items: center; gap: 12px; padding: 10px 14px; background: white; border: 1px solid #dbe2e9; border-radius: 9px; }
+    .compare-row label { margin: 0 0 4px; }
+    .compare-row input { min-height: 40px; }
+    .compare-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; min-height: 24px; }
+    .compare-result .price { margin-left: auto; font-size: 1rem; }
+    .compare-result .effective { width: 100%; }
+    .compare-empty { color: #65717d; }
+    #count { color: #536272; margin-bottom: 12px; min-height: 24px; }
+    #results { display: grid; gap: 10px; }
+    .card { padding: 16px; background: white; border: 1px solid #dbe2e9; border-radius: 10px; }
+    .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .card h2 { margin: 0; font-size: 1rem; line-height: 1.35; }
+    .part { color: #163657; white-space: nowrap; font-weight: 700; }
+    .description { color: #4b5b69; margin: 7px 0; }
+    .price { font-size: 1.2rem; font-weight: 700; color: #175438; white-space: nowrap; }
+    .price.unavailable { color: #65717d; font-size: 1rem; font-weight: 400; }
+    .effective { color: #536272; font-size: .88rem; }
+    .card-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 9px; }
+    a { color: #164c7b; }
+    button { border: 0; border-radius: 7px; background: #173b5e; color: white; font: inherit; padding: 11px 16px; cursor: pointer; }
+    button:hover { background: #0c2945; }
+    .empty { padding: 20px; background: white; border-radius: 9px; color: #536272; }
+    @media (max-width: 650px) {
+      header { align-items: flex-start; flex-direction: column; gap: 10px; }
+      .card-head { flex-direction: column; gap: 4px; }
+      .card-foot { align-items: flex-start; flex-direction: column; }
+      .compare-row { grid-template-columns: 1fr; gap: 7px; }
+      .compare-result .price { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="logo.png" alt="PROFORM Parts" class="logo">
+    <div><h1>PROFORM® Parts Price Lookup</h1><p class="intro">Search by part number, product name, or any words in the description.</p></div>
+  </header>
+  <main>
+    <section aria-labelledby="searchTitle">
+      <h2 class="section-title" id="searchTitle">Search products</h2>
+      <div class="controls">
+        <label for="search">Part number, name, or description</label>
+        <input id="search" type="search" autocomplete="off" placeholder="Try 66675, radiator, black crinkle…" autofocus>
+      </div>
+      <div id="count" role="status" aria-live="polite"></div>
+      <div id="results"></div>
+      <button id="more" type="button" hidden>Show more</button>
+    </section>
+    <section aria-labelledby="compareTitle">
+      <h2 class="section-title" id="compareTitle">Look up five parts</h2>
+      <div class="compare-list" id="compareList">
+        <div class="compare-row"><div><label for="partNo1">Part 1</label><input id="partNo1" class="compare-input" autocomplete="off" placeholder="Part number"></div><div class="compare-result" id="partResult1" aria-live="polite"></div></div>
+        <div class="compare-row"><div><label for="partNo2">Part 2</label><input id="partNo2" class="compare-input" autocomplete="off" placeholder="Part number"></div><div class="compare-result" id="partResult2" aria-live="polite"></div></div>
+        <div class="compare-row"><div><label for="partNo3">Part 3</label><input id="partNo3" class="compare-input" autocomplete="off" placeholder="Part number"></div><div class="compare-result" id="partResult3" aria-live="polite"></div></div>
+        <div class="compare-row"><div><label for="partNo4">Part 4</label><input id="partNo4" class="compare-input" autocomplete="off" placeholder="Part number"></div><div class="compare-result" id="partResult4" aria-live="polite"></div></div>
+        <div class="compare-row"><div><label for="partNo5">Part 5</label><input id="partNo5" class="compare-input" autocomplete="off" placeholder="Part number"></div><div class="compare-result" id="partResult5" aria-live="polite"></div></div>
+      </div>
+      <p id="compareMessage" role="status" aria-live="polite" class="source-note"></p>
+    </section>
+    <p class="source-note">2027 UPP retail prices take effect February 1, 2027. Without UPP, prices use the November 2026 retail export, then the older 2026 retail list.</p>
+  </main>
+  <script src="products.js"></script>
+  <script src="featured.js"></script><script src="app.js"></script>
+</body>
+</html>
